@@ -159,9 +159,45 @@
             outline: none;
             border-color: rgba(226, 184, 135, 0.4);
         }
+
+        /* حركة انسيابية لإغلاق البنر العلوي */
+        .top-banner-collapsed {
+            max-height: 0 !important;
+            opacity: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+            border-bottom-width: 0 !important;
+            overflow: hidden;
+        }
     </style>
 </head>
 <body class="min-h-screen font-sans antialiased selection:bg-sand-500/25 selection:text-sand-300 pb-16">
+
+    <!-- بنر علوي أنيق وقابل للإغلاق للمتصفح والوصول السريع -->
+    <div id="browser-top-banner" class="relative z-40 bg-[#12151B] border-b border-white/[0.07] transition-all duration-300 ease-out max-h-24 opacity-100">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-sand-400 shrink-0"></span>
+                <p class="text-xs text-neutral-300 truncate">
+                    <span class="font-medium text-sand-300">نصيحة المتصفح:</span>
+                    ثبّت التطبيق على الشاشة الرئيسية أو المتصفح لفتح يومياتك بلمسة واحدة دون شريط العناوين.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="showInstallTip()" class="px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 active:scale-95 text-[11px] font-medium text-sand-300 border border-sand-500/25 transition">
+                    طريقة التثبيت
+                </button>
+                <button type="button" onclick="dismissTopBanner()" aria-label="إغلاق البنر" class="w-7 h-7 rounded-lg hover:bg-white/[0.06] active:scale-95 flex items-center justify-center text-neutral-400 hover:text-neutral-200 transition">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- الرأس العلوي المدمج والأنيق -->
     <header class="sticky top-0 z-30 bg-obsidian-950/85 backdrop-blur-xl border-b border-white/[0.06]">
@@ -407,6 +443,7 @@
         // =========================================================================
         const STORAGE_KEY = 'bespoke_prayer_log_v2';
         const SAMPLE_FLAG_KEY = 'bespoke_prayer_sample_seeded_v2';
+        const BANNER_DISMISSED_KEY = 'bespoke_prayer_top_banner_dismissed_v1';
 
         const PRAYERS_CONFIG = [
             {
@@ -951,6 +988,42 @@
         // =========================================================================
         // 7. نظام الإشعارات البسيط
         // =========================================================================
+        // 7. نظام الإشعارات البسيط وإدارة البنر العلوي
+        // =========================================================================
+        function initTopBanner() {
+            const banner = document.getElementById('browser-top-banner');
+            if (!banner) return;
+            try {
+                if (localStorage.getItem(BANNER_DISMISSED_KEY) === 'true') {
+                    banner.classList.add('top-banner-collapsed', 'hidden');
+                }
+            } catch (e) {
+                console.error('Banner storage read error:', e);
+            }
+        }
+
+        function dismissTopBanner() {
+            const banner = document.getElementById('browser-top-banner');
+            if (!banner) return;
+            banner.classList.add('top-banner-collapsed');
+            setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 320);
+            try {
+                localStorage.setItem(BANNER_DISMISSED_KEY, 'true');
+            } catch (e) {
+                console.error('Banner storage write error:', e);
+            }
+        }
+
+        function showInstallTip() {
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            const msg = isIOS
+                ? 'في Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»'
+                : 'من قائمة المتصفح (⋯) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»';
+            triggerToast(msg);
+        }
+
         let toastTimer;
         function triggerToast(text) {
             const el = document.getElementById('subtle-toast');
@@ -967,6 +1040,7 @@
 
         // بدء التشغيل
         window.addEventListener('DOMContentLoaded', () => {
+            initTopBanner();
             initStorage();
             renderAll();
         });
