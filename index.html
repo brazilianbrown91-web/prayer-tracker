@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>متتبع الصلوات — سجل العبادات اليومي</title>
-    
+   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='14' width='72' height='72' rx='18' fill='%231c2029' stroke='%232e3545' stroke-width='3'/%3E%3Cg fill='none' stroke='%23d4a853' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M34 66V45a16 16 0 0 1 32 0v21'/%3E%3Cpath d='M26 66h48'/%3E%3Cpath d='M43 66V54a7 7 0 0 1 14 0v12'/%3E%3Ccircle cx='50' cy='25' r='2.5' fill='%23d4a853' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+
     <!-- استيراد خطوط عربية عصرية عالية الوضوح (IBM Plex Sans Arabic & Readex Pro) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+
     <!-- مكتبة Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -75,7 +76,7 @@
         .craft-surface {
             background-color: var(--surface-elevated);
             border: 1px solid var(--border-hairline);
-            box-shadow: 
+            box-shadow:
                 inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
                 0 20px 40px -24px rgba(0, 0, 0, 0.75);
         }
@@ -159,38 +160,25 @@
             outline: none;
             border-color: rgba(226, 184, 135, 0.4);
         }
-
-        /* حركة انسيابية لإغلاق البنر العلوي */
-        .top-banner-collapsed {
-            max-height: 0 !important;
-            opacity: 0 !important;
-            padding-top: 0 !important;
-            padding-bottom: 0 !important;
-            margin-bottom: 0 !important;
-            border-bottom-width: 0 !important;
-            overflow: hidden;
-        }
     </style>
 </head>
 <body class="min-h-screen font-sans antialiased selection:bg-sand-500/25 selection:text-sand-300 pb-16">
 
-    <!-- بنر علوي أنيق وقابل للإغلاق للمتصفح والوصول السريع -->
-    <div id="browser-top-banner" class="relative z-40 bg-[#12151B] border-b border-white/[0.07] transition-all duration-300 ease-out max-h-24 opacity-100">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
+    <!-- بنر علوي أنيق للتنبيه بتثبيت التطبيق وإمكانية إغلاقه وحفظ حالته -->
+    <div id="top-browser-banner" class="hidden bg-obsidian-900 border-b border-sand-500/20">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+            <div class="flex items-center gap-2.5 text-neutral-300 min-w-0">
                 <span class="w-2 h-2 rounded-full bg-sand-400 shrink-0"></span>
-                <p class="text-xs text-neutral-300 truncate">
-                    <span class="font-medium text-sand-300">نصيحة المتصفح:</span>
-                    ثبّت التطبيق على الشاشة الرئيسية أو المتصفح لفتح يومياتك بلمسة واحدة دون شريط العناوين.
+                <p class="truncate sm:whitespace-normal">
+                    يمكنك تثبيت <strong class="text-sand-300 font-semibold">متتبع الصلوات</strong> على متصفحك أو الشاشة الرئيسية للوصول السريع وحفظ سجلاتك محلياً.
                 </p>
             </div>
-
             <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="showInstallTip()" class="px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 active:scale-95 text-[11px] font-medium text-sand-300 border border-sand-500/25 transition">
-                    طريقة التثبيت
+                <button type="button" onclick="showInstallHint()" class="px-2.5 py-1 rounded-lg bg-sand-500/15 hover:bg-sand-500/25 text-sand-300 border border-sand-500/30 text-xs font-medium transition">
+                    كيف أُثبّته؟
                 </button>
-                <button type="button" onclick="dismissTopBanner()" aria-label="إغلاق البنر" class="w-7 h-7 rounded-lg hover:bg-white/[0.06] active:scale-95 flex items-center justify-center text-neutral-400 hover:text-neutral-200 transition">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <button type="button" onclick="dismissTopBanner()" aria-label="إغلاق البنر" class="w-7 h-7 rounded-lg hover:bg-white/[0.06] text-neutral-400 hover:text-white flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"/>
                         <line x1="6" y1="6" x2="18" y2="18"/>
                     </svg>
@@ -236,7 +224,7 @@
 
             <!-- العمود الأيمن (الرئيسي): بطاقة تركيز اليوم الواحد -->
             <section class="lg:col-span-7 craft-surface rounded-2xl sm:rounded-3xl p-5 sm:p-7">
-                
+
                 <!-- رأس بطاقة اليوم: التنقل والتاريخ الهجري والميلادي -->
                 <div class="flex items-center justify-between gap-3 pb-5 border-b border-white/[0.06]">
                     <button onclick="changeSelectedDay(-1)" aria-label="اليوم السابق" class="w-9 h-9 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 active:scale-95 border border-white/[0.06] flex items-center justify-center text-neutral-400 hover:text-white transition">
@@ -299,7 +287,7 @@
                         <label for="day-note-input" class="block text-xs font-medium text-neutral-400 mb-1.5">
                             ملاحظة أو خاطرة لهذا اليوم (اختياري)
                         </label>
-                        <textarea id="day-note-input" rows="2" placeholder="اكتب تذكيراً أو ملاحظة حول خشوعك والتزامك اليوم..." 
+                        <textarea id="day-note-input" rows="2" placeholder="اكتب تذكيراً أو ملاحظة حول خشوعك والتزامك اليوم..."
                             oninput="handleNoteChange(this.value)"
                             class="w-full rounded-xl bg-obsidian-950/80 border border-white/[0.07] px-3.5 py-2.5 text-xs sm:text-sm text-neutral-200 placeholder-neutral-600 transition resize-none"></textarea>
                     </div>
@@ -315,7 +303,7 @@
 
             <!-- العمود الأيسر (الثانوي): التقويم الشهري + ملخص الاستمرارية -->
             <aside class="lg:col-span-5 space-y-6">
-                
+
                 <!-- بطاقة التقويم الشهري -->
                 <div class="craft-surface rounded-2xl sm:rounded-3xl p-5 sm:p-6">
                     <!-- رأس التقويم -->
@@ -443,7 +431,7 @@
         // =========================================================================
         const STORAGE_KEY = 'bespoke_prayer_log_v2';
         const SAMPLE_FLAG_KEY = 'bespoke_prayer_sample_seeded_v2';
-        const BANNER_DISMISSED_KEY = 'bespoke_prayer_top_banner_dismissed_v1';
+        const BANNER_DISMISSED_KEY = 'bespoke_prayer_banner_dismissed_v1';
 
         const PRAYERS_CONFIG = [
             {
@@ -568,8 +556,37 @@
         }
 
         // =========================================================================
-        // 3. إدارة التخزين وتهيئة بيانات واقعية أولية لعرض جمالية التقويم
+        // 3. إدارة التخزين والبنر العلوي وتهيئة البيانات الواقعية الأولية
         // =========================================================================
+        function initBannerState() {
+            const banner = document.getElementById('top-browser-banner');
+            if (!banner) return;
+            try {
+                const isDismissed = localStorage.getItem(BANNER_DISMISSED_KEY) === 'true';
+                if (!isDismissed) {
+                    banner.classList.remove('hidden');
+                }
+            } catch (e) {
+                banner.classList.remove('hidden');
+            }
+        }
+
+        function dismissTopBanner() {
+            const banner = document.getElementById('top-browser-banner');
+            if (banner) {
+                banner.classList.add('hidden');
+            }
+            try {
+                localStorage.setItem(BANNER_DISMISSED_KEY, 'true');
+            } catch (e) {
+                console.error('Banner storage error:', e);
+            }
+        }
+
+        function showInstallHint() {
+            triggerToast('من قائمة المتصفح اختر "إضافة إلى الشاشة الرئيسية" أو "تثبيت التطبيق"');
+        }
+
         function initStorage() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -853,7 +870,7 @@
                     <!-- أداة التبديل المزدوجة الملموسة (في المسجد | في المنزل) -->
                     <div class="segmented-container rounded-xl p-[3px] grid grid-cols-2 sm:w-56 w-full select-none">
                         <div class="segmented-slider ${sliderClass}"></div>
-                        
+
                         <button type="button" onclick="handlePrayerToggle('${prayer.id}', 'mosque')"
                             class="relative z-10 py-2 px-2.5 rounded-[9px] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-[0.97] ${
                                 isMosque ? 'text-sand-300 font-semibold' : 'text-neutral-400 hover:text-neutral-200'
@@ -988,42 +1005,6 @@
         // =========================================================================
         // 7. نظام الإشعارات البسيط
         // =========================================================================
-        // 7. نظام الإشعارات البسيط وإدارة البنر العلوي
-        // =========================================================================
-        function initTopBanner() {
-            const banner = document.getElementById('browser-top-banner');
-            if (!banner) return;
-            try {
-                if (localStorage.getItem(BANNER_DISMISSED_KEY) === 'true') {
-                    banner.classList.add('top-banner-collapsed', 'hidden');
-                }
-            } catch (e) {
-                console.error('Banner storage read error:', e);
-            }
-        }
-
-        function dismissTopBanner() {
-            const banner = document.getElementById('browser-top-banner');
-            if (!banner) return;
-            banner.classList.add('top-banner-collapsed');
-            setTimeout(() => {
-                banner.classList.add('hidden');
-            }, 320);
-            try {
-                localStorage.setItem(BANNER_DISMISSED_KEY, 'true');
-            } catch (e) {
-                console.error('Banner storage write error:', e);
-            }
-        }
-
-        function showInstallTip() {
-            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-            const msg = isIOS
-                ? 'في Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»'
-                : 'من قائمة المتصفح (⋯) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»';
-            triggerToast(msg);
-        }
-
         let toastTimer;
         function triggerToast(text) {
             const el = document.getElementById('subtle-toast');
@@ -1040,7 +1021,7 @@
 
         // بدء التشغيل
         window.addEventListener('DOMContentLoaded', () => {
-            initTopBanner();
+            initBannerState();
             initStorage();
             renderAll();
         });
