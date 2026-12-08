@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>متتبع الصلوات — سجل العبادات اليومي</title>
+    
+    <!-- استيراد خطوط عربية عصرية عالية الوضوح (IBM Plex Sans Arabic & Readex Pro) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- إعدادات نظام التصميم المخصص -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['IBM Plex Sans Arabic', 'sans-serif'],
+                        display: ['Readex Pro', 'IBM Plex Sans Arabic', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#0D0F12', // الخلفية الأساسية العميقة
+                            900: '#15181E', // سطح البطاقات المرتفعة
+                            850: '#191D24', // سطح ثانوي
+                            800: '#1C2028', // العناصر التفاعلية
+                            700: '#262B36', // حالات التحويم والحدود
+                        },
+                        sand: {
+                            300: '#EBD0B0',
+                            400: '#E2B887', // اللون الذهبي الرملي الأساسي للمسجد والتركيز
+                            500: '#D4A373',
+                            600: '#B88655',
+                        },
+                        sage: {
+                            400: '#68B68E',
+                            500: '#4E9F76', // الأخضر الزيتوني الهادئ للمنزل والإنجاز
+                            600: '#3B7D5C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-base: #0D0F12;
+            --surface-elevated: #15181E;
+            --surface-interactive: #1C2028;
+            --border-hairline: rgba(255, 255, 255, 0.07);
+            --border-specular: rgba(255, 255, 255, 0.13);
+            --accent-sand: #D4A373;
+            --accent-sage: #4E9F76;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: #F3F4F6;
+            -webkit-tap-highlight-color: transparent;
+            font-feature-settings: "kern" 1, "liga" 1;
+        }
+
+        /* أرقام جدولية لمنع اهتزاز العرض عند تغير العدادات والتواريخ */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* سطح بطاقة معماري بإضاءة علوية خفيفة جداً (Specular Highlight) */
+        .craft-surface {
+            background-color: var(--surface-elevated);
+            border: 1px solid var(--border-hairline);
+            box-shadow: 
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+                0 20px 40px -24px rgba(0, 0, 0, 0.75);
+        }
+
+        .craft-subsurface {
+            background-color: var(--surface-interactive);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
+        }
+
+        /* زر تبديل ملموس (Segmented Pill Control) */
+        .segmented-container {
+            position: relative;
+            background-color: #0F1216;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        .segmented-slider {
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            width: calc(50% - 3px);
+            border-radius: 10px;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+            pointer-events: none;
+        }
+
+        /* في اتجاه RTL: اليمين هو 0، واليسار هو -100% */
+        .segmented-slider.pos-mosque {
+            right: 3px;
+            transform: translateX(0%);
+            background-color: rgba(212, 163, 115, 0.16);
+            border: 1px solid rgba(226, 184, 135, 0.38);
+            box-shadow: 0 2px 10px rgba(212, 163, 115, 0.12);
+        }
+
+        .segmented-slider.pos-home {
+            right: 3px;
+            transform: translateX(-100%);
+            background-color: rgba(78, 159, 118, 0.16);
+            border: 1px solid rgba(104, 182, 142, 0.35);
+            box-shadow: 0 2px 10px rgba(78, 159, 118, 0.12);
+        }
+
+        .segmented-slider.pos-none {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+
+        /* حركة رسم علامة الصح بسلاسة */
+        @keyframes drawCheck {
+            0% {
+                stroke-dashoffset: 18;
+                opacity: 0;
+            }
+            100% {
+                stroke-dashoffset: 0;
+                opacity: 1;
+            }
+        }
+
+        .animate-check {
+            stroke-dasharray: 18;
+            stroke-dashoffset: 0;
+            animation: drawCheck 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* لمعان هادئ لشارة اكتمال اليوم */
+        @keyframes subtleShimmer {
+            0%, 100% { border-color: rgba(226, 184, 135, 0.25); }
+            50% { border-color: rgba(226, 184, 135, 0.5); }
+        }
+
+        .completion-pill {
+            animation: subtleShimmer 4s ease-in-out infinite;
+        }
+
+        /* تحسين شكل حقل الملاحظات */
+        textarea:focus {
+            outline: none;
+            border-color: rgba(226, 184, 135, 0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-sand-500/25 selection:text-sand-300 pb-16">
+
+    <!-- الرأس العلوي المدمج والأنيق -->
+    <header class="sticky top-0 z-30 bg-obsidian-950/85 backdrop-blur-xl border-b border-white/[0.06]">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- شعار هندسي بسيط مستوحى من المحراب والهلال -->
+                <div class="w-9 h-9 rounded-xl bg-obsidian-800 border border-white/[0.08] flex items-center justify-center text-sand-400 shadow-inner">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 21V11a8 8 0 0 1 16 0v10"/>
+                        <path d="M12 3v2"/>
+                        <path d="M9 21v-5a3 3 0 0 1 6 0v5"/>
+                        <path d="M2 21h20"/>
+                    </svg>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                    <h1 class="font-display text-lg sm:text-xl font-semibold tracking-tight text-white">
+                        متتبع الصلوات
+                    </h1>
+                    <span class="hidden sm:inline-block text-xs text-neutral-500 font-normal">سجل المحافظة اليومي</span>
+                </div>
+            </div>
+
+            <!-- أزرار التحكم العلوية -->
+            <div class="flex items-center gap-2">
+                <button id="btn-jump-today" onclick="goToToday()" class="px-3.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 active:scale-[0.97] text-sand-400 border border-white/[0.08] text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sand-400"></span>
+                    <span>اليوم</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- الحاوية الرئيسية بتخطيط غير متماثل (7 أعمدة لبطاقة اليوم + 5 أعمدة للتقويم والإحصاءات) -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+
+            <!-- العمود الأيمن (الرئيسي): بطاقة تركيز اليوم الواحد -->
+            <section class="lg:col-span-7 craft-surface rounded-2xl sm:rounded-3xl p-5 sm:p-7">
+                
+                <!-- رأس بطاقة اليوم: التنقل والتاريخ الهجري والميلادي -->
+                <div class="flex items-center justify-between gap-3 pb-5 border-b border-white/[0.06]">
+                    <button onclick="changeSelectedDay(-1)" aria-label="اليوم السابق" class="w-9 h-9 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 active:scale-95 border border-white/[0.06] flex items-center justify-center text-neutral-400 hover:text-white transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"/>
+                        </svg>
+                    </button>
+
+                    <div class="text-center flex-1">
+                        <div class="flex items-center justify-center gap-2 mb-1">
+                            <span id="day-relative-badge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sand-500/15 text-sand-400 border border-sand-500/25">
+                                اليوم
+                            </span>
+                        </div>
+                        <h2 id="selected-day-title" class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+                            الثلاثاء
+                        </h2>
+                        <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 mt-1 text-xs sm:text-sm tabular-nums">
+                            <span id="selected-hijri-text" class="text-sand-400 font-medium">---</span>
+                            <span class="text-neutral-600">•</span>
+                            <span id="selected-gregorian-text" class="text-neutral-400">---</span>
+                        </div>
+                    </div>
+
+                    <button onclick="changeSelectedDay(1)" aria-label="اليوم التالي" class="w-9 h-9 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 active:scale-95 border border-white/[0.06] flex items-center justify-center text-neutral-400 hover:text-white transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 18 9 12 15 6"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- شريط التقدم المقطّع (5 أجزاء مستقلة تمثل الصلوات الخمس) -->
+                <div class="my-5">
+                    <div class="flex items-center justify-between text-xs mb-2.5">
+                        <span class="text-neutral-400 font-medium">مؤشر المحافظة اليومي</span>
+                        <div class="flex items-center gap-2">
+                            <span id="completion-status-pill" class="hidden completion-pill px-2.5 py-0.5 rounded-full bg-sand-500/10 border text-sand-300 text-[11px] font-medium">
+                                اكتملت صلوات اليوم
+                            </span>
+                            <span id="day-counter-text" class="tabular-nums font-semibold text-neutral-200">0 من 5</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5" id="segmented-progress-bar">
+                        <div class="h-1.5 rounded-full bg-obsidian-800 transition-colors duration-300"></div>
+                        <div class="h-1.5 rounded-full bg-obsidian-800 transition-colors duration-300"></div>
+                        <div class="h-1.5 rounded-full bg-obsidian-800 transition-colors duration-300"></div>
+                        <div class="h-1.5 rounded-full bg-obsidian-800 transition-colors duration-300"></div>
+                        <div class="h-1.5 rounded-full bg-obsidian-800 transition-colors duration-300"></div>
+                    </div>
+                </div>
+
+                <!-- قائمة الصلوات الخمس -->
+                <div class="space-y-2.5" id="prayers-container">
+                    <!-- يتم توليد صفوف الصلوات الخمس برمجياً بدقة عالية -->
+                </div>
+
+                <!-- قسم خاطرة أو ملاحظة اليوم + خيار إعادة الضبط -->
+                <div class="mt-6 pt-5 border-t border-white/[0.06] space-y-3">
+                    <div>
+                        <label for="day-note-input" class="block text-xs font-medium text-neutral-400 mb-1.5">
+                            ملاحظة أو خاطرة لهذا اليوم (اختياري)
+                        </label>
+                        <textarea id="day-note-input" rows="2" placeholder="اكتب تذكيراً أو ملاحظة حول خشوعك والتزامك اليوم..." 
+                            oninput="handleNoteChange(this.value)"
+                            class="w-full rounded-xl bg-obsidian-950/80 border border-white/[0.07] px-3.5 py-2.5 text-xs sm:text-sm text-neutral-200 placeholder-neutral-600 transition resize-none"></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-neutral-500 pt-1">
+                        <span>يُحفظ التقدم تلقائياً على جهازك</span>
+                        <button onclick="resetCurrentDay()" class="text-neutral-400 hover:text-rose-400 transition-colors py-1 px-2 rounded-lg hover:bg-white/[0.03]">
+                            مسح سجل اليوم
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- العمود الأيسر (الثانوي): التقويم الشهري + ملخص الاستمرارية -->
+            <aside class="lg:col-span-5 space-y-6">
+                
+                <!-- بطاقة التقويم الشهري -->
+                <div class="craft-surface rounded-2xl sm:rounded-3xl p-5 sm:p-6">
+                    <!-- رأس التقويم -->
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h3 id="cal-month-heading" class="font-display text-base sm:text-lg font-semibold text-white">
+                                ديسمبر 2026
+                            </h3>
+                            <p id="cal-hijri-subheading" class="text-xs text-neutral-400 mt-0.5">
+                                جمادى الآخرة 1448
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="changeCalendarMonth(-1)" aria-label="الشهر السابق" class="w-8 h-8 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 active:scale-95 border border-white/[0.06] flex items-center justify-center text-neutral-400 hover:text-white transition">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="9 18 15 12 9 6"/>
+                                </svg>
+                            </button>
+                            <button onclick="changeCalendarMonth(1)" aria-label="الشهر التالي" class="w-8 h-8 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 active:scale-95 border border-white/[0.06] flex items-center justify-center text-neutral-400 hover:text-white transition">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="15 18 9 12 15 6"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- أسماء أيام الأسبوع -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-neutral-500 mb-2">
+                        <div>أحد</div>
+                        <div>إثنين</div>
+                        <div>ثلاثاء</div>
+                        <div>أربعاء</div>
+                        <div>خميس</div>
+                        <div>جمعة</div>
+                        <div>سبت</div>
+                    </div>
+
+                    <!-- شبكة الأيام -->
+                    <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 tabular-nums">
+                        <!-- يتم توليد الأيام برمجياً -->
+                    </div>
+
+                    <!-- دليل مؤشرات التقويم -->
+                    <div class="mt-5 pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-sand-400"></span>
+                            <span>أغلبها في المسجد</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-sage-400"></span>
+                            <span>مكتمل (منزل / مشترك)</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-neutral-600"></span>
+                            <span>جزئي</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة ملخص الاستمرارية والإحصاءات الدقيقة -->
+                <div class="craft-surface rounded-2xl sm:rounded-3xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-display text-sm font-semibold text-neutral-200">ملخص الاستمرارية</h3>
+                        <button id="btn-clear-sample" onclick="clearSampleData()" class="hidden text-[11px] text-neutral-500 hover:text-sand-400 transition underline underline-offset-4">
+                            مسح البيانات التجريبية
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 tabular-nums">
+                        <!-- السلسلة المتتالية -->
+                        <div class="craft-subsurface rounded-xl p-3 text-center">
+                            <p class="text-[11px] text-neutral-400 mb-1">سلسلة الالتزام</p>
+                            <p class="font-display text-lg sm:text-xl font-bold text-white">
+                                <span id="metric-streak">0</span>
+                                <span class="text-[11px] font-normal text-neutral-500">يوم</span>
+                            </p>
+                        </div>
+
+                        <!-- نسبة المسجد -->
+                        <div class="craft-subsurface rounded-xl p-3 text-center">
+                            <p class="text-[11px] text-neutral-400 mb-1">صلاة الجماعة</p>
+                            <p id="metric-mosque-pct" class="font-display text-lg sm:text-xl font-bold text-sand-400">
+                                0%
+                            </p>
+                        </div>
+
+                        <!-- إجمالي الصلوات -->
+                        <div class="craft-subsurface rounded-xl p-3 text-center">
+                            <p class="text-[11px] text-neutral-400 mb-1">إجمالي المسجل</p>
+                            <p class="font-display text-lg sm:text-xl font-bold text-sage-400">
+                                <span id="metric-total-prayers">0</span>
+                                <span class="text-[11px] font-normal text-neutral-500">صلاة</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- شريط مقارنة بصري بين المسجد والمنزل -->
+                    <div class="mt-4 pt-3.5 border-t border-white/[0.05]">
+                        <div class="flex items-center justify-between text-[11px] text-neutral-400 mb-1.5 tabular-nums">
+                            <span>المسجد: <strong id="count-mosque-label" class="text-sand-400 font-medium">0</strong></span>
+                            <span>المنزل: <strong id="count-home-label" class="text-sage-400 font-medium">0</strong></span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-obsidian-950 overflow-hidden flex">
+                            <div id="bar-mosque-share" class="h-full bg-sand-400 transition-all duration-500" style="width: 0%"></div>
+                            <div id="bar-home-share" class="h-full bg-sage-500 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+    </main>
+
+    <!-- إشعار خفيف في أسفل الشاشة -->
+    <div id="subtle-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+        <div class="px-4 py-2.5 rounded-xl bg-obsidian-800/95 backdrop-blur-md border border-white/[0.1] shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm text-neutral-100">
+            <span class="w-2 h-2 rounded-full bg-sand-400"></span>
+            <span id="subtle-toast-msg">تم التحديث</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. التعريفات الأساسية والأيقونات المخصصة (Bespoke Inline SVGs)
+        // =========================================================================
+        const STORAGE_KEY = 'bespoke_prayer_log_v2';
+        const SAMPLE_FLAG_KEY = 'bespoke_prayer_sample_seeded_v2';
+
+        const PRAYERS_CONFIG = [
+            {
+                id: 'fajr',
+                name: 'الفجر',
+                period: 'قبيل الشروق',
+                iconSvg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                            <path d="M3 20h18"/>
+                          </svg>`
+            },
+            {
+                id: 'dhuhr',
+                name: 'الظهر',
+                period: 'منتصف النهار',
+                iconSvg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2"/><path d="M12 20v2"/>
+                            <path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+                            <path d="M2 12h2"/><path d="M20 12h2"/>
+                            <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                          </svg>`
+            },
+            {
+                id: 'asr',
+                name: 'العصر',
+                period: 'بعد الظهيرة',
+                iconSvg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 10V2"/>
+                            <path d="m4.93 10.93 1.41 1.41"/>
+                            <path d="M2 18h2"/>
+                            <path d="M20 18h2"/>
+                            <path d="m19.07 10.93-1.41 1.41"/>
+                            <path d="M22 22H2"/>
+                            <path d="M16 18a4 4 0 0 0-8 0"/>
+                          </svg>`
+            },
+            {
+                id: 'maghrib',
+                name: 'المغرب',
+                period: 'عند الغروب',
+                iconSvg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 10V3"/>
+                            <path d="m16 6-4 4-4-4"/>
+                            <path d="M2 18h20"/>
+                            <path d="M16 18a4 4 0 0 0-8 0"/>
+                            <path d="M5 22h14"/>
+                          </svg>`
+            },
+            {
+                id: 'isha',
+                name: 'العشاء',
+                period: 'سكون الليل',
+                iconSvg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                            <path d="M19 3v3"/><path d="M20.5 4.5h-3"/>
+                          </svg>`
+            }
+        ];
+
+        // أيقونات المسجد والمنزل المعمارية الدقيقة
+        const MOSQUE_ICON_SVG = `
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v2"/>
+                <path d="M7 10c0-3.5 5-6 5-6s5 2.5 5 6v11H7V10Z"/>
+                <path d="M3 14v7h4v-7H3Z"/>
+                <path d="M17 14v7h4v-7h-4Z"/>
+                <path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4"/>
+            </svg>`;
+
+        const HOME_ICON_SVG = `
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5 12 3l9 7.5"/>
+                <path d="M5 9.5V20h14V9.5"/>
+                <path d="M9.5 20v-6h5v6"/>
+            </svg>`;
+
+        const CHECK_ANIMATED_SVG = `
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline class="animate-check" points="20 6 9 17 4 12"/>
+            </svg>`;
+
+        const ARABIC_WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const GREGORIAN_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+        // حالة التطبيق
+        // الشكل: { "YYYY-MM-DD": { prayers: { fajr: 'mosque' | 'home' }, note: "..." } }
+        let appState = {};
+        let today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        let selectedDate = new Date(today);
+        let viewYear = today.getFullYear();
+        let viewMonth = today.getMonth();
+
+        // =========================================================================
+        // 2. أدوات التاريخ والتنسيق
+        // =========================================================================
+        function toDateKey(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatHijri(date, opts = { day: 'numeric', month: 'long', year: 'numeric' }) {
+            try {
+                return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', opts).format(date);
+            } catch (e) {
+                return new Intl.DateTimeFormat('ar-SA-u-ca-islamic', opts).format(date);
+            }
+        }
+
+        function formatGregorian(date) {
+            return `${date.getDate()} ${GREGORIAN_MONTHS_AR[date.getMonth()]} ${date.getFullYear()}`;
+        }
+
+        function isSameDate(a, b) {
+            return a.getFullYear() === b.getFullYear() &&
+                   a.getMonth() === b.getMonth() &&
+                   a.getDate() === b.getDate();
+        }
+
+        // =========================================================================
+        // 3. إدارة التخزين وتهيئة بيانات واقعية أولية لعرض جمالية التقويم
+        // =========================================================================
+        function initStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appState = JSON.parse(raw);
+                } else if (!localStorage.getItem(SAMPLE_FLAG_KEY)) {
+                    seedRealisticSampleData();
+                }
+            } catch (e) {
+                console.error('Storage read error:', e);
+                appState = {};
+            }
+            updateSampleButtonVisibility();
+        }
+
+        function seedRealisticSampleData() {
+            // تعبئة بعض الأيام السابقة من الشهر الحالي لإظهار نقاط التقويم وسلسلة الالتزام بواقعية
+            const patterns = [
+                { fajr: 'mosque', dhuhr: 'mosque', asr: 'mosque', maghrib: 'mosque', isha: 'mosque' },
+                { fajr: 'home',   dhuhr: 'mosque', asr: 'mosque', maghrib: 'mosque', isha: 'mosque' },
+                { fajr: 'home',   dhuhr: 'home',   asr: 'mosque', maghrib: 'home',   isha: 'mosque' },
+                { fajr: 'mosque', dhuhr: 'mosque', asr: 'home',   maghrib: 'mosque', isha: 'mosque' },
+                { fajr: 'mosque', dhuhr: 'mosque', asr: 'mosque', maghrib: 'mosque', isha: 'home' }
+            ];
+
+            for (let offset = 1; offset <= 5; offset++) {
+                const past = new Date(today);
+                past.setDate(today.getDate() - offset);
+                // نملأ فقط الأيام التي تقع في نفس الشهر الحالي
+                if (past.getMonth() === today.getMonth()) {
+                    const key = toDateKey(past);
+                    appState[key] = {
+                        prayers: { ...patterns[(offset - 1) % patterns.length] },
+                        note: offset === 1 ? 'الحمد لله، يوم حافل بالسكينة والمحافظة على الجماعة.' : ''
+                    };
+                }
+            }
+            localStorage.setItem(SAMPLE_FLAG_KEY, 'true');
+            persistState();
+        }
+
+        function clearSampleData() {
+            appState = {};
+            persistState();
+            updateSampleButtonVisibility();
+            renderAll();
+            triggerToast('تم مسح البيانات التجريبية، يمكنك البدء بسجلك الخاص');
+        }
+
+        function updateSampleButtonVisibility() {
+            const btn = document.getElementById('btn-clear-sample');
+            const hasAnyData = Object.keys(appState).length > 0;
+            const wasSeeded = localStorage.getItem(SAMPLE_FLAG_KEY) === 'true';
+            if (hasAnyData && wasSeeded) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function persistState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Storage write error:', e);
+            }
+        }
+
+        // =========================================================================
+        // 4. التفاعل مع الصلوات والملاحظات
+        // =========================================================================
+        function ensureDayEntry(key) {
+            if (!appState[key]) {
+                appState[key] = { prayers: {}, note: '' };
+            }
+            if (!appState[key].prayers) {
+                appState[key].prayers = {};
+            }
+        }
+
+        function cleanupDayEntry(key) {
+            const entry = appState[key];
+            if (!entry) return;
+            const hasPrayers = Object.keys(entry.prayers || {}).length > 0;
+            const hasNote = (entry.note || '').trim().length > 0;
+            if (!hasPrayers && !hasNote) {
+                delete appState[key];
+            }
+        }
+
+        function handlePrayerToggle(prayerId, targetLocation) {
+            const key = toDateKey(selectedDate);
+            ensureDayEntry(key);
+
+            const previousValue = appState[key].prayers[prayerId];
+            if (previousValue === targetLocation) {
+                // إلغاء التحديد بسلاسة عند الضغط مرة أخرى على نفس الخيار
+                delete appState[key].prayers[prayerId];
+            } else {
+                appState[key].prayers[prayerId] = targetLocation;
+            }
+
+            cleanupDayEntry(key);
+            persistState();
+
+            renderFocusCard();
+            renderCalendarGrid();
+            renderConsistencyMetrics();
+
+            // إشعار لطيف عند اكتمال الصلوات الخمس
+            const countNow = getDayStats(key).total;
+            if (countNow === 5 && previousValue !== targetLocation) {
+                triggerToast('تقبل الله طاعتك — اكتملت صلوات اليوم الخمس');
+            }
+        }
+
+        function handleNoteChange(value) {
+            const key = toDateKey(selectedDate);
+            ensureDayEntry(key);
+            appState[key].note = value;
+            cleanupDayEntry(key);
+            persistState();
+        }
+
+        function resetCurrentDay() {
+            const key = toDateKey(selectedDate);
+            if (appState[key]) {
+                delete appState[key];
+                persistState();
+                renderAll();
+                triggerToast('تم مسح سجل هذا اليوم');
+            }
+        }
+
+        function getDayStats(key) {
+            const entry = appState[key];
+            if (!entry || !entry.prayers) return { total: 0, mosque: 0, home: 0 };
+            let mosque = 0;
+            let home = 0;
+            PRAYERS_CONFIG.forEach(p => {
+                if (entry.prayers[p.id] === 'mosque') mosque++;
+                else if (entry.prayers[p.id] === 'home') home++;
+            });
+            return { total: mosque + home, mosque, home };
+        }
+
+        // =========================================================================
+        // 5. التنقل الزمني
+        // =========================================================================
+        function selectSpecificDay(year, month, day) {
+            selectedDate = new Date(year, month, day);
+            selectedDate.setHours(0, 0, 0, 0);
+            renderFocusCard();
+            renderCalendarGrid();
+        }
+
+        function changeSelectedDay(delta) {
+            selectedDate.setDate(selectedDate.getDate() + delta);
+            viewYear = selectedDate.getFullYear();
+            viewMonth = selectedDate.getMonth();
+            renderFocusCard();
+            renderCalendarGrid();
+        }
+
+        function changeCalendarMonth(delta) {
+            viewMonth += delta;
+            if (viewMonth > 11) {
+                viewMonth = 0;
+                viewYear++;
+            } else if (viewMonth < 0) {
+                viewMonth = 11;
+                viewYear--;
+            }
+            renderCalendarGrid();
+        }
+
+        function goToToday() {
+            today = new Date();
+            today.setHours(0, 0, 0, 0);
+            selectedDate = new Date(today);
+            viewYear = today.getFullYear();
+            viewMonth = today.getMonth();
+            renderAll();
+        }
+
+        // =========================================================================
+        // 6. بناء الواجهة (Rendering)
+        // =========================================================================
+        function renderFocusCard() {
+            const key = toDateKey(selectedDate);
+            const entry = appState[key] || { prayers: {}, note: '' };
+            const stats = getDayStats(key);
+
+            // تحديث العناوين والتواريخ
+            document.getElementById('selected-day-title').textContent = ARABIC_WEEKDAYS[selectedDate.getDay()];
+            document.getElementById('selected-hijri-text').textContent = formatHijri(selectedDate);
+            document.getElementById('selected-gregorian-text').textContent = formatGregorian(selectedDate);
+
+            // شارة البعد الزمني عن اليوم
+            const badge = document.getElementById('day-relative-badge');
+            const diffDays = Math.round((selectedDate - today) / (1000 * 60 * 60 * 24));
+            if (diffDays === 0) {
+                badge.textContent = 'اليوم';
+                badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sand-500/15 text-sand-400 border border-sand-500/25';
+            } else if (diffDays === -1) {
+                badge.textContent = 'أمس';
+                badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-obsidian-800 text-neutral-300 border border-white/[0.08]';
+            } else if (diffDays === 1) {
+                badge.textContent = 'غداً';
+                badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-obsidian-800 text-neutral-300 border border-white/[0.08]';
+            } else {
+                badge.textContent = diffDays < 0 ? `منذ ${Math.abs(diffDays)} يوم` : `بعد ${diffDays} يوم`;
+                badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-obsidian-800 text-neutral-400 border border-white/[0.06]';
+            }
+
+            // تحديث عداد الصلوات وشارة الاكتمال
+            document.getElementById('day-counter-text').textContent = `${stats.total} من 5`;
+            const completionPill = document.getElementById('completion-status-pill');
+            if (stats.total === 5) {
+                completionPill.classList.remove('hidden');
+            } else {
+                completionPill.classList.add('hidden');
+            }
+
+            // تحديث شريط التقدم المقطّع (5 قطع مستقلة تعكس نوع كل صلاة)
+            const segments = document.getElementById('segmented-progress-bar').children;
+            PRAYERS_CONFIG.forEach((prayer, idx) => {
+                const state = entry.prayers[prayer.id];
+                const segEl = segments[idx];
+                if (state === 'mosque') {
+                    segEl.className = 'h-1.5 rounded-full bg-sand-400 transition-colors duration-300';
+                } else if (state === 'home') {
+                    segEl.className = 'h-1.5 rounded-full bg-sage-500 transition-colors duration-300';
+                } else {
+                    segEl.className = 'h-1.5 rounded-full bg-obsidian-800 transition-colors duration-300';
+                }
+            });
+
+            // بناء صفوف الصلوات الخمس مع أزرار التبديل المنزلقة (Segmented Toggle Pill)
+            const container = document.getElementById('prayers-container');
+            container.innerHTML = '';
+
+            PRAYERS_CONFIG.forEach(prayer => {
+                const status = entry.prayers[prayer.id]; // 'mosque' | 'home' | undefined
+                const isMosque = status === 'mosque';
+                const isHome = status === 'home';
+
+                const sliderClass = isMosque ? 'pos-mosque' : isHome ? 'pos-home' : 'pos-none';
+                const cardBorderClass = isMosque
+                    ? 'border-sand-500/25 bg-obsidian-800/80'
+                    : isHome
+                    ? 'border-sage-500/25 bg-obsidian-800/80'
+                    : 'border-white/[0.05] bg-obsidian-850/60 hover:bg-obsidian-800/60';
+
+                const iconColorClass = isMosque
+                    ? 'text-sand-400 bg-sand-500/10 border-sand-500/20'
+                    : isHome
+                    ? 'text-sage-400 bg-sage-500/10 border-sage-500/20'
+                    : 'text-neutral-400 bg-obsidian-800 border-white/[0.05]';
+
+                const rowEl = document.createElement('div');
+                rowEl.className = `rounded-2xl p-3 sm:p-3.5 border transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${cardBorderClass}`;
+
+                rowEl.innerHTML = `
+                    <!-- معلومات الصلاة -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl border flex items-center justify-center transition-colors shrink-0 ${iconColorClass}">
+                            ${prayer.iconSvg}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-display text-sm sm:text-base font-semibold text-white">${prayer.name}</h3>
+                                <span class="text-[11px] text-neutral-500">${prayer.period}</span>
+                            </div>
+                            <p class="text-xs mt-0.5 ${isMosque ? 'text-sand-400' : isHome ? 'text-sage-400' : 'text-neutral-500'}">
+                                ${isMosque ? 'أُديت جماعة في المسجد' : isHome ? 'أُديت في المنزل' : 'بانتظار التسجيل'}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- أداة التبديل المزدوجة الملموسة (في المسجد | في المنزل) -->
+                    <div class="segmented-container rounded-xl p-[3px] grid grid-cols-2 sm:w-56 w-full select-none">
+                        <div class="segmented-slider ${sliderClass}"></div>
+                        
+                        <button type="button" onclick="handlePrayerToggle('${prayer.id}', 'mosque')"
+                            class="relative z-10 py-2 px-2.5 rounded-[9px] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-[0.97] ${
+                                isMosque ? 'text-sand-300 font-semibold' : 'text-neutral-400 hover:text-neutral-200'
+                            }">
+                            ${isMosque ? CHECK_ANIMATED_SVG : MOSQUE_ICON_SVG}
+                            <span>في المسجد</span>
+                        </button>
+
+                        <button type="button" onclick="handlePrayerToggle('${prayer.id}', 'home')"
+                            class="relative z-10 py-2 px-2.5 rounded-[9px] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-[0.97] ${
+                                isHome ? 'text-sage-400 font-semibold' : 'text-neutral-400 hover:text-neutral-200'
+                            }">
+                            ${isHome ? CHECK_ANIMATED_SVG : HOME_ICON_SVG}
+                            <span>في المنزل</span>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(rowEl);
+            });
+
+            // تحديث حقل ملاحظة اليوم
+            document.getElementById('day-note-input').value = entry.note || '';
+        }
+
+        function renderCalendarGrid() {
+            document.getElementById('cal-month-heading').textContent = `${GREGORIAN_MONTHS_AR[viewMonth]} ${viewYear}`;
+            const midDate = new Date(viewYear, viewMonth, 15);
+            document.getElementById('cal-hijri-subheading').textContent = formatHijri(midDate, { month: 'long', year: 'numeric' });
+
+            const grid = document.getElementById('calendar-days-grid');
+            grid.innerHTML = '';
+
+            const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+            const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+            // خلايا فارغة لبداية الشهر
+            for (let i = 0; i < firstWeekday; i++) {
+                const spacer = document.createElement('div');
+                spacer.className = 'aspect-square';
+                grid.appendChild(spacer);
+            }
+
+            // خلايا أيام الشهر
+            for (let d = 1; d <= totalDays; d++) {
+                const cellDate = new Date(viewYear, viewMonth, d);
+                cellDate.setHours(0, 0, 0, 0);
+                const key = toDateKey(cellDate);
+                const stats = getDayStats(key);
+
+                const isSelected = isSameDate(cellDate, selectedDate);
+                const isToday = isSameDate(cellDate, today);
+
+                // تحديد نقطة الحالة أسفل الرقم
+                let indicatorHtml = '<span class="w-1 h-1 rounded-full bg-transparent"></span>';
+                if (stats.total === 5 && stats.mosque >= 3) {
+                    // يوم مكتمل بأغلبية صلوات المسجد -> نقطة ذهبية رملية
+                    indicatorHtml = '<span class="w-1.5 h-1.5 rounded-full bg-sand-400"></span>';
+                } else if (stats.total === 5) {
+                    // يوم مكتمل (منزل أو مشترك) -> نقطة زيتونية هادئة
+                    indicatorHtml = '<span class="w-1.5 h-1.5 rounded-full bg-sage-400"></span>';
+                } else if (stats.total > 0) {
+                    // إنجاز جزئي
+                    indicatorHtml = '<span class="w-1.5 h-1.5 rounded-full bg-neutral-500"></span>';
+                }
+
+                // تنسيق الخلية عند التحديد أو اليوم الفعلي
+                let cellStyle = 'bg-obsidian-950/50 border-transparent text-neutral-300 hover:bg-obsidian-800';
+                if (isSelected) {
+                    cellStyle = 'bg-obsidian-800 border-sand-400/70 text-white font-semibold shadow-sm';
+                } else if (isToday) {
+                    cellStyle = 'bg-obsidian-850 border-white/[0.15] text-sand-300 font-medium';
+                }
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectSpecificDay(viewYear, viewMonth, d);
+                btn.className = `aspect-square rounded-xl border flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${cellStyle}`;
+                btn.innerHTML = `
+                    <span class="text-xs leading-none">${d}</span>
+                    ${indicatorHtml}
+                `;
+
+                grid.appendChild(btn);
+            }
+        }
+
+        function renderConsistencyMetrics() {
+            let totalMosque = 0;
+            let totalHome = 0;
+
+            Object.keys(appState).forEach(key => {
+                const s = getDayStats(key);
+                totalMosque += s.mosque;
+                totalHome += s.home;
+            });
+
+            const grandTotal = totalMosque + totalHome;
+            const mosquePercentage = grandTotal > 0 ? Math.round((totalMosque / grandTotal) * 100) : 0;
+            const homePercentage = grandTotal > 0 ? 100 - mosquePercentage : 0;
+
+            // حساب سلسلة الأيام المكتملة (5/5) المتتالية
+            let streak = 0;
+            let cursor = new Date(today);
+            if (getDayStats(toDateKey(cursor)).total < 5) {
+                cursor.setDate(cursor.getDate() - 1);
+            }
+            while (getDayStats(toDateKey(cursor)).total === 5) {
+                streak++;
+                cursor.setDate(cursor.getDate() - 1);
+            }
+            if (getDayStats(toDateKey(today)).total === 5 && streak === 0) {
+                streak = 1;
+            }
+
+            document.getElementById('metric-streak').textContent = streak;
+            document.getElementById('metric-mosque-pct').textContent = `${mosquePercentage}%`;
+            document.getElementById('metric-total-prayers').textContent = grandTotal;
+
+            document.getElementById('count-mosque-label').textContent = totalMosque;
+            document.getElementById('count-home-label').textContent = totalHome;
+            document.getElementById('bar-mosque-share').style.width = `${mosquePercentage}%`;
+            document.getElementById('bar-home-share').style.width = `${homePercentage}%`;
+        }
+
+        function renderAll() {
+            renderFocusCard();
+            renderCalendarGrid();
+            renderConsistencyMetrics();
+        }
+
+        // =========================================================================
+        // 7. نظام الإشعارات البسيط
+        // =========================================================================
+        let toastTimer;
+        function triggerToast(text) {
+            const el = document.getElementById('subtle-toast');
+            document.getElementById('subtle-toast-msg').textContent = text;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            el.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100', 'translate-y-0');
+                el.classList.add('opacity-0', 'translate-y-2');
+            }, 2800);
+        }
+
+        // بدء التشغيل
+        window.addEventListener('DOMContentLoaded', () => {
+            initStorage();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
